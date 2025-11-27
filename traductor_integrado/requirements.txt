@@ -1,0 +1,9 @@
+# Requisitos mínimos para ejecutar este proyecto
+# Nota: En Windows, TensorFlow con soporte nativo suele funcionar hasta la serie 2.10.x
+# Si tienes GPU/CUDA, gestiona las versiones de CUDA/cuDNN acorde a tu entorno.
+
+numpy>=1.23.0,<2.0.0
+opencv-python>=4.7.0
+mediapipe>=0.10.0
+# En Windows, se recomienda la 2.10.*
+tensorflow==2.10.*

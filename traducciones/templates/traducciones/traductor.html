@@ -1,0 +1,633 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traductor LSC - Lengua de Señas Colombiana</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .video-section {
+            position: relative;
+        }
+
+        #video {
+            width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transform: scaleX(-1);
+            background: #000;
+        }
+
+        #canvas {
+            display: none;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-active .status-dot {
+            background: #10b981;
+        }
+
+        .status-inactive .status-dot {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .prediction-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .prediction-box h3 {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+
+        .predicted-letter {
+            font-size: 5em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .confidence {
+            font-size: 1.5em;
+            opacity: 0.9;
+        }
+
+        .word-box {
+            background: #f3f4f6;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e5e7eb;
+        }
+
+        .word-box h3 {
+            color: #374151;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .word-display {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 60px;
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            word-break: break-all;
+            border: 2px dashed #d1d5db;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #374151;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .predicted-letter {
+                font-size: 3em;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .no-hand-message {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+            border: 2px solid #fbbf24;
+        }
+
+        .hand-detected-message {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            text-align: center;
+            border: 2px solid #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤟 Traductor LSC</h1>
+            <p>Lengua de Señas Colombiana - Reconocimiento en Tiempo Real</p>
+        </div>
+
+        <div class="main-content">
+            <div class="video-section">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div id="statusIndicator" class="status-indicator status-inactive">
+                    <div class="status-dot"></div>
+                    <span id="statusText">Inicializando...</span>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="prediction-box">
+                    <h3>Seña Detectada</h3>
+                    <div class="predicted-letter" id="predictedLetter">-</div>
+                    <div class="confidence" id="confidence">---%</div>
+                </div>
+
+                <div class="word-box">
+                    <h3>📝 Palabra Formada</h3>
+                    <div class="word-display" id="wordDisplay"></div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Clases Disponibles</div>
+                        <div class="stat-value" id="classCount">31</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Estado Backend</div>
+                        <div class="stat-value" id="backendStatus">🔄</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-primary" id="startBtn" onclick="iniciarCamara()">
+                📹 Iniciar Cámara
+            </button>
+            <button class="btn btn-success" id="addLetterBtn" onclick="agregarLetra()" disabled>
+                ✅ Agregar Letra
+            </button>
+            <button class="btn btn-warning" id="clearWordBtn" onclick="reiniciarPalabra()">
+                🔄 Reiniciar Palabra
+            </button>
+            <button class="btn btn-danger" id="stopBtn" onclick="detenerCamara()" disabled>
+                ⏹️ Detener
+            </button>
+        </div>
+
+        <div id="handStatus" style="display: none;"></div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let processingInterval = null;
+        let isProcessing = false;
+
+        // Configuración
+        const PROCESS_INTERVAL = 500; // Procesar cada 500ms
+        const API_BASE = '/api/traducciones/traductor';
+
+        // Verificar estado del backend al cargar
+        window.addEventListener('load', verificarBackend);
+
+        async function verificarBackend() {
+            try {
+                console.log('🔍 Verificando backend...');
+                const response = await fetch(`${API_BASE}/estado/`);
+                const data = await response.json();
+                
+                console.log('📊 Estado del backend:', data);
+                
+                if (data.modelo_cargado) {
+                    document.getElementById('backendStatus').textContent = '✅';
+                    document.getElementById('classCount').textContent = data.clases_disponibles;
+                    document.getElementById('statusText').textContent = 'Backend Listo';
+                    console.log('✅ Backend inicializado correctamente');
+                } else {
+                    document.getElementById('backendStatus').textContent = '❌';
+                    document.getElementById('statusText').textContent = 'Error en Backend';
+                    console.error('❌ Backend no está cargado');
+                }
+            } catch (error) {
+                console.error('Error al verificar backend:', error);
+                document.getElementById('backendStatus').textContent = '❌';
+                document.getElementById('statusText').textContent = 'Backend No Disponible';
+            }
+        }
+
+        async function iniciarCamara() {
+            try {
+                console.log('📹 Solicitando acceso a la cámara...');
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                });
+                
+                console.log('✅ Acceso a cámara concedido');
+                video.srcObject = stream;
+                
+                // Esperar a que el video esté listo
+                video.onloadedmetadata = () => {
+                    console.log('📺 Video listo:', video.videoWidth, 'x', video.videoHeight);
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    
+                    // Actualizar UI
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    document.getElementById('addLetterBtn').disabled = false;
+                    document.getElementById('statusIndicator').className = 'status-indicator status-active';
+                    document.getElementById('statusText').textContent = 'Cámara Activa';
+                    
+                    // Iniciar procesamiento
+                    console.log('🚀 Iniciando procesamiento...');
+                    iniciarProcesamiento();
+                };
+            } catch (error) {
+                console.error('Error al acceder a la cámara:', error);
+                alert('No se pudo acceder a la cámara. Por favor, verifica los permisos.');
+            }
+        }
+
+        function iniciarProcesamiento() {
+            console.log(`⏱️ Iniciando procesamiento cada ${PROCESS_INTERVAL}ms`);
+            processingInterval = setInterval(procesarFrame, PROCESS_INTERVAL);
+        }
+
+        async function procesarFrame() {
+            if (isProcessing) {
+                console.log('⏭️ Ya hay un procesamiento en curso, saltando...');
+                return;
+            }
+            isProcessing = true;
+
+            try {
+                // Verificar que el video esté listo
+                if (video.readyState !== video.HAVE_ENOUGH_DATA) {
+                    console.log('⏳ Video aún no está listo');
+                    isProcessing = false;
+                    return;
+                }
+
+                console.log('📸 Procesando frame...');
+                // Capturar frame del video
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                console.log(`✓ Frame capturado: ${imageData.length} bytes`);
+
+                // Enviar al backend
+                console.log(`🚀 Enviando al backend: ${API_BASE}/procesar/`);
+                const response = await fetch(`${API_BASE}/procesar/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        frame: imageData
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log('📥 Respuesta del backend:', data);
+
+                if (data.success) {
+                    actualizarUI(data);
+                } else {
+                    console.error('Error en procesamiento:', data.error);
+                    // Mostrar error en UI
+                    document.getElementById('handStatus').className = 'no-hand-message';
+                    document.getElementById('handStatus').textContent = `❌ Error: ${data.error}`;
+                    document.getElementById('handStatus').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error al procesar frame:', error);
+                // Mostrar error en UI
+                document.getElementById('handStatus').className = 'no-hand-message';
+                document.getElementById('handStatus').textContent = `⚠️ Error de conexión: ${error.message}`;
+                document.getElementById('handStatus').style.display = 'block';
+            } finally {
+                isProcessing = false;
+            }
+        }
+
+        function actualizarUI(data) {
+            const letterDisplay = document.getElementById('predictedLetter');
+            const confidenceDisplay = document.getElementById('confidence');
+            const handStatus = document.getElementById('handStatus');
+
+            if (data.mano_detectada) {
+                if (data.prediccion) {
+                    // Mostrar predicción
+                    letterDisplay.textContent = data.prediccion.toUpperCase();
+                    confidenceDisplay.textContent = `${(data.confianza * 100).toFixed(1)}%`;
+                    
+                    // Mensaje de mano detectada
+                    handStatus.className = 'hand-detected-message';
+                    handStatus.textContent = `✋ Mano detectada - Seña: ${data.prediccion.toUpperCase()}`;
+                    handStatus.style.display = 'block';
+                } else {
+                    // Mano detectada pero baja confianza
+                    letterDisplay.textContent = '?';
+                    confidenceDisplay.textContent = `${(data.confianza * 100).toFixed(1)}%`;
+                    
+                    handStatus.className = 'no-hand-message';
+                    handStatus.textContent = '🤔 Mano detectada - Confianza baja (< 50%)';
+                    handStatus.style.display = 'block';
+                }
+            } else {
+                // No hay mano
+                letterDisplay.textContent = '-';
+                confidenceDisplay.textContent = '---%';
+                
+                handStatus.className = 'no-hand-message';
+                handStatus.textContent = '👋 No se detecta ninguna mano';
+                handStatus.style.display = 'block';
+            }
+
+            // Actualizar palabra actual
+            document.getElementById('wordDisplay').textContent = data.palabra_actual || '(vacío)';
+        }
+
+        async function agregarLetra() {
+            try {
+                const response = await fetch(`${API_BASE}/agregar-letra/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('wordDisplay').textContent = data.palabra || '(vacío)';
+                    
+                    // Animación de confirmación
+                    const wordBox = document.querySelector('.word-display');
+                    wordBox.style.transform = 'scale(1.05)';
+                    setTimeout(() => {
+                        wordBox.style.transform = 'scale(1)';
+                    }, 200);
+                }
+            } catch (error) {
+                console.error('Error al agregar letra:', error);
+            }
+        }
+
+        async function reiniciarPalabra() {
+            try {
+                const response = await fetch(`${API_BASE}/reiniciar/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('wordDisplay').textContent = '(vacío)';
+                }
+            } catch (error) {
+                console.error('Error al reiniciar palabra:', error);
+            }
+        }
+
+        function detenerCamara() {
+            // Detener procesamiento
+            if (processingInterval) {
+                clearInterval(processingInterval);
+                processingInterval = null;
+            }
+
+            // Detener stream
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
+            video.srcObject = null;
+
+            // Actualizar UI
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('addLetterBtn').disabled = true;
+            document.getElementById('statusIndicator').className = 'status-indicator status-inactive';
+            document.getElementById('statusText').textContent = 'Cámara Detenida';
+            document.getElementById('predictedLetter').textContent = '-';
+            document.getElementById('confidence').textContent = '---%';
+            document.getElementById('handStatus').style.display = 'none';
+        }
+
+        // Atajos de teclado (como en App.py)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'c' || e.key === 'C') {
+                agregarLetra();
+            } else if (e.key === 'r' || e.key === 'R') {
+                reiniciarPalabra();
+            } else if (e.key === 'Escape') {
+                detenerCamara();
+            }
+        });
+
+        // Limpiar al cerrar
+        window.addEventListener('beforeunload', detenerCamara);
+    </script>
+</body>
+</html>

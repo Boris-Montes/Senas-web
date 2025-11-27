@@ -1,0 +1,18 @@
+{
+  "alfabeto": {
+    "A": "https://www.youtube.com/watch?v=VIDEO_ID_A",
+    "B": "https://www.youtube.com/watch?v=VIDEO_ID_B",
+    "C": "https://www.youtube.com/watch?v=VIDEO_ID_C",
+    "_comentario": "Agrega las 27 letras del alfabeto"
+  },
+  "numeros": {
+    "0": "https://www.youtube.com/watch?v=VIDEO_ID_0",
+    "1": "https://www.youtube.com/watch?v=VIDEO_ID_1",
+    "_comentario": "Agrega los números del 0 al 20"
+  },
+  "vocabulario": {
+    "hola": "https://www.youtube.com/watch?v=VIDEO_ID_HOLA",
+    "gracias": "https://www.youtube.com/watch?v=VIDEO_ID_GRACIAS",
+    "_comentario": "Agrega el vocabulario básico"
+  }
+}
